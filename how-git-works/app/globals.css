@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #e5e5e5;
+  --primary: #22c55e;
+  --primary-dim: #166534;
+  --secondary-orange: #f97316;
+  --secondary-blue: #3b82f6;
+  --secondary-yellow: #eab308;
+  --secondary-red: #ef4444;
+  --muted: #525252;
+  --muted-foreground: #a3a3a3;
+  --border: #262626;
+  --card: #111111;
+  --card-foreground: #e5e5e5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary-orange: var(--secondary-orange);
+  --color-secondary-blue: var(--secondary-blue);
+  --color-secondary-yellow: var(--secondary-yellow);
+  --color-secondary-red: var(--secondary-red);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --font-sans: var(--font-geist-mono);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), 'Geist Mono', ui-monospace, 'SF Mono', Monaco, monospace;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--background);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #404040;
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* Cursor blink */
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.cursor-blink {
+  animation: blink 1s step-end infinite;
+}
+
+/* Glow effect */
+.glow-subtle {
+  text-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+}
+
+/* Focus states */
+button:focus-visible,
+a:focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
