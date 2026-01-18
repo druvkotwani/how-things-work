@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# How Git Works
+
+An interactive, visual learning platform that teaches Git fundamentals through hands-on demonstrations. Learn Git's internals from the ground up - not just the commands, but how it actually works under the hood.
+
+![Hero Section](screenshots/hero.png)
+
+## What is this?
+
+**How Git Works** is designed to help developers understand Git deeply through interactive visualizations. Instead of memorizing commands, you'll learn:
+
+- How Git stores data (snapshots, not diffs)
+- The three trees: Working Directory, Staging Area, and Repository
+- What commits really are (SHA, tree, parent)
+- What's inside the `.git` folder
+- Why branches are just 41-byte pointers
+- How merging strategies differ
+- How to resolve conflicts confidently
+- How remotes and collaboration work
+- How to undo mistakes safely
+
+## Screenshots
+
+### Snapshots, Not Diffs
+Learn how Git stores complete snapshots of your project at each commit, not just the differences.
+
+![Snapshots Section](screenshots/snapshots.png)
+
+### The Three Trees
+Interactive demo showing how files move between Working Directory, Staging Area, and Repository.
+
+![Three Trees Section](screenshots/three-trees.png)
+
+### Merging Strategies
+Visualize the difference between fast-forward, merge commit, and rebase.
+
+![Merging Section](screenshots/merging.png)
+
+### Handling Conflicts
+Interactive conflict resolution with visual markers showing exactly what's happening.
+
+![Conflicts Section](screenshots/conflicts.png)
+
+## Topics Covered
+
+| Section | Topic | What You'll Learn |
+|---------|-------|-------------------|
+| 01 | Snapshots | Git stores complete snapshots, not diffs |
+| 02 | Three Trees | Working directory, staging area, repository |
+| 03 | Commits | SHA hashes, tree objects, parent pointers |
+| 04 | .git Internals | Objects, refs, HEAD, index |
+| 05 | Branches | Why branches are just lightweight pointers |
+| 06 | HEAD | Understanding where you are in the repo |
+| 07 | Merging | Fast-forward, merge commit, rebase |
+| 08 | Conflicts | Reading and resolving conflict markers |
+| 09 | Remotes | Fetch, pull, push, tracking branches |
+| 10 | Undoing | Reset modes, revert, reflog recovery |
+
+## Tech Stack
+
+- **Next.js 16** - React framework with App Router
+- **React 19** - UI library
+- **TypeScript** - Type safety
+- **Tailwind CSS 4** - Styling
+- **Framer Motion** - Animations
+- **Lucide React** - Icons
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+# Clone the repository
+git clone https://github.com/yourusername/how-git-works.git
+cd how-git-works
+
+# Install dependencies
+bun install
+
+# Run development server
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to start learning.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Development
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# Development
+bun dev
 
-## Learn More
+# Build for production
+bun build
 
-To learn more about Next.js, take a look at the following resources:
+# Start production server
+bun start
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Lint
+bun lint
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT

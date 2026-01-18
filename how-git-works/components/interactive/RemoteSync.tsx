@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cloud, Laptop, ArrowDown, ArrowUp, RefreshCw, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { CommandInput } from '@/components/ui/CommandInput';
 import { cn } from '@/lib/utils';
 
 interface Commit {
@@ -86,6 +87,8 @@ export function RemoteSync() {
     setAnimating(null);
   };
 
+  const [commandOutput, setCommandOutput] = useState<{ command: string; output: string[] }[]>([]);
+
   const reset = () => {
     setCommits([
       { id: 'c1', sha: 'a1b2c3d', message: 'Initial commit', local: true, remote: true },
@@ -95,7 +98,49 @@ export function RemoteSync() {
     setLocalHead('c3');
     setRemoteHead('c3');
     setAnimating(null);
+    setCommandOutput([]);
   };
+
+  const executeCommand = useCallback(async (input: string) => {
+    const trimmed = input.trim();
+    let output: string[] = [];
+
+    if (trimmed === 'reset') {
+      reset();
+      output = ['Demo reset to initial state.'];
+    } else if (trimmed === 'git fetch' || trimmed === 'git fetch origin') {
+      await handleFetch();
+      const remoteOnly = commits.filter(c => c.remote && !c.local);
+      if (remoteOnly.length > 0) {
+        output = ['From origin', `   ${remoteOnly[0].sha}..${remoteOnly[remoteOnly.length - 1].sha}  main -> origin/main`];
+      } else {
+        output = ['Already up to date.'];
+      }
+    } else if (trimmed === 'git pull' || trimmed === 'git pull origin main') {
+      await handlePull();
+      const remoteOnly = commits.filter(c => c.remote && !c.local);
+      if (remoteOnly.length > 0) {
+        output = ['Updating...', 'Fast-forward', ` ${remoteOnly.length} file(s) changed`];
+      } else {
+        output = ['Already up to date.'];
+      }
+    } else if (trimmed === 'git push' || trimmed === 'git push origin main') {
+      const localOnly = commits.filter(c => c.local && !c.remote);
+      await handlePush();
+      if (localOnly.length > 0) {
+        output = [`To origin`, `   ${localOnly[0].sha}..${localOnly[localOnly.length - 1].sha}  main -> main`];
+      } else {
+        output = ['Everything up-to-date'];
+      }
+    } else if (trimmed.match(/^git commit/)) {
+      addLocalCommit();
+      output = ['[main] New commit created'];
+    } else {
+      output = [`command not found: ${trimmed.split(' ')[0]}`];
+    }
+
+    setCommandOutput(prev => [...prev.slice(-4), { command: input, output }]);
+  }, [commits]);
 
   const CommitNode = ({ commit, isHead, side }: { commit: Commit; isHead: boolean; side: 'local' | 'remote' }) => {
     const isLocalOnly = commit.local && !commit.remote;
@@ -241,6 +286,35 @@ export function RemoteSync() {
             <span className="text-[#a3a3a3]">Remote only (needs pull)</span>
           </div>
         </div>
+      </div>
+
+      <div className="border border-[#1a1a1a] rounded-lg bg-[#080808] overflow-hidden">
+        {commandOutput.length > 0 && (
+          <div className="px-4 py-2 bg-[#080808] text-sm font-mono">
+            {commandOutput.map((entry, i) => (
+              <div key={i} className="mb-2">
+                <div className="flex gap-2">
+                  <span className="text-[#22c55e]">$</span>
+                  <span className="text-[#e0e0e0]">{entry.command}</span>
+                </div>
+                {entry.output.map((line, j) => (
+                  <div key={j} className="text-[#888] pl-4">{line}</div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+        <CommandInput
+          onExecute={executeCommand}
+          placeholder="git fetch, git pull, git push, git commit..."
+          commands={[
+            { command: 'git fetch', description: 'Download commits from remote (doesn\'t merge)' },
+            { command: 'git pull', description: 'Fetch and merge remote changes into local' },
+            { command: 'git push', description: 'Upload local commits to remote' },
+            { command: 'git commit -m "message"', description: 'Create a new local commit' },
+            { command: 'reset', description: 'Reset demo to initial state' },
+          ]}
+        />
       </div>
     </div>
   );

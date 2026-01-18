@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
+import { CommandInput } from '@/components/ui/CommandInput';
 
 type MergeStrategy = 'fast-forward' | 'merge-commit' | 'rebase';
 
@@ -189,62 +190,139 @@ export function MergeVisualizer() {
     'merge-commit': false,
     'rebase': false,
   });
+  const [activeTab, setActiveTab] = useState<MergeStrategy>('fast-forward');
+  const [commandOutput, setCommandOutput] = useState<{ command: string; output: string[] }[]>([]);
 
-  const handleMerge = (strategy: MergeStrategy) => {
+  const handleMerge = (strategy: MergeStrategy): string => {
+    if (mergedStates[strategy]) {
+      return 'Already merged. Use reset to try again.';
+    }
     setMergedStates({ ...mergedStates, [strategy]: true });
+    if (strategy === 'fast-forward') {
+      return 'Updating c2..c4\nFast-forward';
+    } else if (strategy === 'merge-commit') {
+      return 'Merge made by the \'ort\' strategy.';
+    } else {
+      return 'Successfully rebased and updated refs/heads/feature.';
+    }
   };
 
-  const handleReset = (strategy: MergeStrategy) => {
+  const handleReset = (strategy: MergeStrategy): string => {
     setMergedStates({ ...mergedStates, [strategy]: false });
+    return 'Demo reset.';
   };
+
+  const executeCommand = useCallback((input: string) => {
+    const trimmed = input.trim();
+    let output: string[] = [];
+
+    if (trimmed === 'reset') {
+      output = [handleReset(activeTab)];
+    } else if (trimmed === 'git merge feature' || trimmed === 'git merge --ff feature') {
+      if (activeTab === 'fast-forward') {
+        output = handleMerge('fast-forward').split('\n');
+      } else {
+        output = handleMerge('merge-commit').split('\n');
+      }
+    } else if (trimmed === 'git merge --no-ff feature') {
+      setActiveTab('merge-commit');
+      output = handleMerge('merge-commit').split('\n');
+    } else if (trimmed === 'git rebase main') {
+      setActiveTab('rebase');
+      output = handleMerge('rebase').split('\n');
+    } else {
+      output = [`command not found: ${trimmed.split(' ')[0]}`];
+    }
+
+    setCommandOutput(prev => [...prev.slice(-4), { command: input, output }]);
+  }, [activeTab, mergedStates]);
 
   return (
-    <Tabs defaultValue="fast-forward">
-      <TabsList aria-label="Merge strategy options">
-        <TabsTrigger value="fast-forward" aria-label="Fast-Forward merge strategy tab">Fast-Forward</TabsTrigger>
-        <TabsTrigger value="merge-commit" aria-label="Merge Commit strategy tab">Merge Commit</TabsTrigger>
-        <TabsTrigger value="rebase" aria-label="Rebase strategy tab">Rebase</TabsTrigger>
-      </TabsList>
+    <div className="space-y-4">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as MergeStrategy)}>
+        <TabsList aria-label="Merge strategy options">
+          <TabsTrigger value="fast-forward" aria-label="Fast-Forward merge strategy tab">Fast-Forward</TabsTrigger>
+          <TabsTrigger value="merge-commit" aria-label="Merge Commit strategy tab">Merge Commit</TabsTrigger>
+          <TabsTrigger value="rebase" aria-label="Rebase strategy tab">Rebase</TabsTrigger>
+        </TabsList>
 
-      {(['fast-forward', 'merge-commit', 'rebase'] as MergeStrategy[]).map(strategy => (
-        <TabsContent key={strategy} value={strategy}>
-          <div className="space-y-4">
-            <div className="p-4 border border-[#262626] rounded-lg bg-[#111111]">
-              <h4 className="text-white font-semibold mb-1">{descriptions[strategy].title}</h4>
-              <p className="text-[#a3a3a3] text-sm">{descriptions[strategy].description}</p>
-            </div>
+        {(['fast-forward', 'merge-commit', 'rebase'] as MergeStrategy[]).map(strategy => (
+          <TabsContent key={strategy} value={strategy}>
+            <div className="space-y-4">
+              <div className="p-4 border border-[#262626] rounded-lg bg-[#111111]">
+                <h4 className="text-white font-semibold mb-1">{descriptions[strategy].title}</h4>
+                <p className="text-[#a3a3a3] text-sm">{descriptions[strategy].description}</p>
+              </div>
 
-            <div className="flex gap-2">
-              <Button
-                onClick={() => handleMerge(strategy)}
-                size="sm"
-                variant="primary"
-                disabled={mergedStates[strategy]}
-                aria-label={`Apply ${descriptions[strategy].title}`}
-              >
-                <Play className="w-4 h-4 mr-1" />
-                {strategy === 'fast-forward' && 'Apply Fast-Forward'}
-                {strategy === 'merge-commit' && 'Apply Merge'}
-                {strategy === 'rebase' && 'Apply Rebase'}
-              </Button>
-              <Button
-                onClick={() => handleReset(strategy)}
-                size="sm"
-                variant="ghost"
-                disabled={!mergedStates[strategy]}
-                aria-label={`Reset ${descriptions[strategy].title} demo`}
-              >
-                <RotateCcw className="w-4 h-4 mr-1" />
-                Reset
-              </Button>
-            </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    const result = handleMerge(strategy);
+                    setCommandOutput(prev => [...prev.slice(-4), {
+                      command: strategy === 'rebase' ? 'git rebase main' : 'git merge feature',
+                      output: result.split('\n')
+                    }]);
+                  }}
+                  size="sm"
+                  variant="primary"
+                  disabled={mergedStates[strategy]}
+                  aria-label={`Apply ${descriptions[strategy].title}`}
+                >
+                  <Play className="w-4 h-4 mr-1" />
+                  {strategy === 'fast-forward' && 'Apply Fast-Forward'}
+                  {strategy === 'merge-commit' && 'Apply Merge'}
+                  {strategy === 'rebase' && 'Apply Rebase'}
+                </Button>
+                <Button
+                  onClick={() => {
+                    handleReset(strategy);
+                    setCommandOutput([]);
+                  }}
+                  size="sm"
+                  variant="ghost"
+                  disabled={!mergedStates[strategy]}
+                  aria-label={`Reset ${descriptions[strategy].title} demo`}
+                >
+                  <RotateCcw className="w-4 h-4 mr-1" />
+                  Reset
+                </Button>
+              </div>
 
-            <div className="border border-[#262626] rounded-lg bg-[#0a0a0a] overflow-hidden">
-              <MergeGraph strategy={strategy} merged={mergedStates[strategy]} />
+              <div className="border border-[#262626] rounded-lg bg-[#0a0a0a] overflow-hidden">
+                <MergeGraph strategy={strategy} merged={mergedStates[strategy]} />
+              </div>
             </div>
+          </TabsContent>
+        ))}
+      </Tabs>
+
+      <div className="border border-[#1a1a1a] rounded-lg bg-[#080808] overflow-hidden">
+        {commandOutput.length > 0 && (
+          <div className="px-4 py-2 bg-[#080808] text-sm font-mono">
+            {commandOutput.map((entry, i) => (
+              <div key={i} className="mb-2">
+                <div className="flex gap-2">
+                  <span className="text-[#22c55e]">$</span>
+                  <span className="text-[#e0e0e0]">{entry.command}</span>
+                </div>
+                {entry.output.map((line, j) => (
+                  <div key={j} className="text-[#888] pl-4">{line}</div>
+                ))}
+              </div>
+            ))}
           </div>
-        </TabsContent>
-      ))}
-    </Tabs>
+        )}
+        <CommandInput
+          onExecute={executeCommand}
+          placeholder="git merge feature, git rebase main..."
+          commands={[
+            { command: 'git merge feature', description: 'Merge feature branch into main (fast-forward if possible)' },
+            { command: 'git merge --no-ff feature', description: 'Merge with a merge commit (no fast-forward)' },
+            { command: 'git rebase main', description: 'Rebase feature commits onto main (linear history)' },
+            { command: 'reset', description: 'Reset demo to initial state' },
+          ]}
+        />
+      </div>
+    </div>
   );
 }

@@ -11,6 +11,7 @@ git-github_page-0001.jpg
 .env
 .env.local
 .env.*.local
+.mcp.json
 
 # IDE / Editor
 .vscode/
@@ -30,6 +31,7 @@ yarn-error.log*
 
 # Tool configs (optional - remove if you want to track)
 .claude/
+.opencode
 opencode.json
 
 # Misc

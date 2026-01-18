@@ -135,7 +135,7 @@ export function Section00Intro() {
           >
             <span className="text-[#737373]">{'//'}</span> Learn how Git actually stores your code.
             <br />
-            <span className="text-[#737373]">{'//'}</span> Not the commands. The internals.
+            <span className="text-[#737373]">{'//'}</span> The internals, visualized.
             <br />
             <span className="text-[#737373]">{'//'}</span> Through hands-on demos you can break.
           </motion.p>

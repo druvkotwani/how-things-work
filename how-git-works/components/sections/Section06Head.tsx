@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GitBranch, AlertTriangle } from 'lucide-react';
 import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/Button';
 import { Terminal, TerminalLine } from '@/components/ui/Terminal';
+import { CommandInput } from '@/components/ui/CommandInput';
 import { cn } from '@/lib/utils';
 
 interface Branch {
@@ -24,14 +25,60 @@ export function Section06Head() {
     type: 'branch',
     value: 'main',
   });
+  const [commandOutput, setCommandOutput] = useState<{ command: string; output: string[] }[]>([]);
 
-  const checkoutBranch = (branchName: string) => {
+  const checkoutBranch = (branchName: string): string => {
+    const branch = branches.find(b => b.name === branchName);
+    if (!branch) {
+      return `error: pathspec '${branchName}' did not match any branch`;
+    }
     setHead({ type: 'branch', value: branchName });
+    return `Switched to branch '${branchName}'`;
   };
 
-  const detachHead = (sha: string) => {
+  const detachHead = (sha: string): string => {
+    const branch = branches.find(b => b.sha === sha);
+    if (!branch) {
+      return `error: reference '${sha}' not found`;
+    }
     setHead({ type: 'detached', value: sha });
+    return `Note: switching to '${sha}'.\n\nYou are in 'detached HEAD' state.`;
   };
+
+  const executeCommand = useCallback((input: string) => {
+    const trimmed = input.trim();
+    let output: string[] = [];
+
+    if (trimmed === 'reset') {
+      setHead({ type: 'branch', value: 'main' });
+      setCommandOutput([]);
+      output = ['HEAD reset to main'];
+    } else if (trimmed.startsWith('git checkout ')) {
+      const target = trimmed.slice(13).trim();
+      // Check if it's a branch name
+      const branch = branches.find(b => b.name === target);
+      if (branch) {
+        output = [checkoutBranch(target)];
+      } else {
+        // Check if it's a SHA
+        const bysha = branches.find(b => b.sha === target);
+        if (bysha) {
+          output = detachHead(target).split('\n');
+        } else {
+          output = [`error: pathspec '${target}' did not match any file(s) known to git`];
+        }
+      }
+    } else if (trimmed.startsWith('git switch ')) {
+      const target = trimmed.slice(11).trim();
+      output = [checkoutBranch(target)];
+    } else if (trimmed === 'cat .git/HEAD') {
+      output = [getHeadContent()];
+    } else {
+      output = [`command not found: ${trimmed.split(' ')[0]}`];
+    }
+
+    setCommandOutput(prev => [...prev.slice(-4), { command: input, output }]);
+  }, [branches]);
 
   const getHeadContent = () => {
     if (head.type === 'branch') {
@@ -155,17 +202,48 @@ export function Section06Head() {
           </div>
         </div>
 
-        <Terminal title="Understanding HEAD">
-          <TerminalLine command>cat .git/HEAD</TerminalLine>
-          <TerminalLine>{getHeadContent()}</TerminalLine>
-          <TerminalLine />
-          {head.type === 'branch' && (
-            <>
-              <TerminalLine command>cat .git/refs/heads/{head.value}</TerminalLine>
-              <TerminalLine>{currentSha}...</TerminalLine>
-            </>
+        <div className="border border-[#1a1a1a] rounded-lg bg-[#080808] overflow-hidden">
+          <Terminal title="Understanding HEAD" showHeader={true} className="border-0">
+            <TerminalLine command>cat .git/HEAD</TerminalLine>
+            <TerminalLine>{getHeadContent()}</TerminalLine>
+            <TerminalLine />
+            {head.type === 'branch' && (
+              <>
+                <TerminalLine command>cat .git/refs/heads/{head.value}</TerminalLine>
+                <TerminalLine>{currentSha}...</TerminalLine>
+              </>
+            )}
+          </Terminal>
+
+          {commandOutput.length > 0 && (
+            <div className="px-4 py-2 border-t border-[#1a1a1a] bg-[#080808] text-sm font-mono">
+              {commandOutput.map((entry, i) => (
+                <div key={i} className="mb-2">
+                  <div className="flex gap-2">
+                    <span className="text-[#22c55e]">$</span>
+                    <span className="text-[#e0e0e0]">{entry.command}</span>
+                  </div>
+                  {entry.output.map((line, j) => (
+                    <div key={j} className="text-[#888] pl-4">{line}</div>
+                  ))}
+                </div>
+              ))}
+            </div>
           )}
-        </Terminal>
+
+          <CommandInput
+            onExecute={executeCommand}
+            placeholder="git checkout <branch>, git checkout <sha>..."
+            commands={[
+              { command: 'git checkout main', description: 'Switch HEAD to main branch' },
+              { command: 'git checkout feature', description: 'Switch HEAD to feature branch' },
+              { command: 'git checkout bugfix', description: 'Switch HEAD to bugfix branch' },
+              { command: 'git checkout <sha>', description: 'Detach HEAD at a specific commit (e.g., a1b2c3d)' },
+              { command: 'cat .git/HEAD', description: 'Show what HEAD currently points to' },
+              { command: 'reset', description: 'Reset demo to initial state' },
+            ]}
+          />
+        </div>
       </div>
     </Section>
   );

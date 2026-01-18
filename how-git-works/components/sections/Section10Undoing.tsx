@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, AlertTriangle, History } from 'lucide-react';
 import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/Button';
 import { Terminal, TerminalLine } from '@/components/ui/Terminal';
+import { CommandInput } from '@/components/ui/CommandInput';
 import { cn } from '@/lib/utils';
 
 type ResetMode = 'soft' | 'mixed' | 'hard';
@@ -99,11 +100,55 @@ export function Section10Undoing() {
     setLastReset(mode);
   };
 
+  const [commandOutput, setCommandOutput] = useState<{ command: string; output: string[] }[]>([]);
+
   const restore = () => {
     setState(initialState);
     setReflog([]);
     setLastReset(null);
+    setCommandOutput([]);
   };
+
+  const executeCommand = useCallback((input: string) => {
+    const trimmed = input.trim();
+    let output: string[] = [];
+
+    if (trimmed === 'reset' || trimmed === 'restore') {
+      restore();
+      output = ['Demo restored to initial state.'];
+    } else if (trimmed.match(/^git reset --soft/)) {
+      if (state.head === 0) {
+        output = ['Already at initial commit.'];
+      } else {
+        reset('soft', 0);
+        output = ['HEAD is now at a1b2c3d Initial commit', 'Changes staged for commit.'];
+      }
+    } else if (trimmed.match(/^git reset --mixed/) || trimmed === 'git reset HEAD~1' || trimmed === 'git reset HEAD~2') {
+      if (state.head === 0) {
+        output = ['Already at initial commit.'];
+      } else {
+        reset('mixed', 0);
+        output = ['Unstaged changes after reset:', 'M\tAdd feature', 'M\tFix bug'];
+      }
+    } else if (trimmed.match(/^git reset --hard/)) {
+      if (state.head === 0) {
+        output = ['Already at initial commit.'];
+      } else {
+        reset('hard', 0);
+        output = ['HEAD is now at a1b2c3d Initial commit'];
+      }
+    } else if (trimmed === 'git reflog') {
+      if (reflog.length > 0) {
+        output = reflog.map((entry, i) => `${entry.sha} HEAD@{${i}}: ${entry.action}`);
+      } else {
+        output = ['No reflog entries yet.'];
+      }
+    } else {
+      output = [`command not found: ${trimmed.split(' ')[0]}`];
+    }
+
+    setCommandOutput(prev => [...prev.slice(-4), { command: input, output }]);
+  }, [state, reflog]);
 
   return (
     <Section
@@ -271,14 +316,44 @@ export function Section10Undoing() {
           )}
         </AnimatePresence>
 
-        <Terminal title="Recovery commands">
-          <TerminalLine command>git reflog</TerminalLine>
-          <TerminalLine>a1b2c3d HEAD@{`{0}`}: reset: moving to a1b2c3d</TerminalLine>
-          <TerminalLine>i7j8k9l HEAD@{`{1}`}: commit: Fix bug</TerminalLine>
-          <TerminalLine />
-          <TerminalLine command>git reset --hard HEAD@{`{1}`}</TerminalLine>
-          <TerminalLine># Recovers the &quot;lost&quot; commits!</TerminalLine>
-        </Terminal>
+        <div className="border border-[#1a1a1a] rounded-lg bg-[#080808] overflow-hidden">
+          <Terminal title="Recovery commands" showHeader={true} className="border-0">
+            <TerminalLine command>git reflog</TerminalLine>
+            <TerminalLine>a1b2c3d HEAD@{`{0}`}: reset: moving to a1b2c3d</TerminalLine>
+            <TerminalLine>i7j8k9l HEAD@{`{1}`}: commit: Fix bug</TerminalLine>
+            <TerminalLine />
+            <TerminalLine command>git reset --hard HEAD@{`{1}`}</TerminalLine>
+            <TerminalLine># Recovers the &quot;lost&quot; commits!</TerminalLine>
+          </Terminal>
+
+          {commandOutput.length > 0 && (
+            <div className="px-4 py-2 border-t border-[#1a1a1a] bg-[#080808] text-sm font-mono">
+              {commandOutput.map((entry, i) => (
+                <div key={i} className="mb-2">
+                  <div className="flex gap-2">
+                    <span className="text-[#22c55e]">$</span>
+                    <span className="text-[#e0e0e0]">{entry.command}</span>
+                  </div>
+                  {entry.output.map((line, j) => (
+                    <div key={j} className="text-[#888] pl-4">{line}</div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <CommandInput
+            onExecute={executeCommand}
+            placeholder="git reset --soft, git reset --hard, git reflog..."
+            commands={[
+              { command: 'git reset --soft HEAD~1', description: 'Move HEAD back, keep changes staged' },
+              { command: 'git reset --mixed HEAD~1', description: 'Move HEAD back, unstage changes (default)' },
+              { command: 'git reset --hard HEAD~1', description: 'Move HEAD back, discard all changes (dangerous!)' },
+              { command: 'git reflog', description: 'Show history of HEAD movements (recovery tool)' },
+              { command: 'reset', description: 'Reset demo to initial state' },
+            ]}
+          />
+        </div>
       </div>
     </Section>
   );
